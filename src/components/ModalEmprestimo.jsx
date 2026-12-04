@@ -21,6 +21,10 @@ function ModalEmprestimo({ onFechar, onSalvar }) {
   const [form, setForm] = useState({
     codigo_interno: '',
     pessoa_id: '',
+    data_retirada: '',
+    periodo_retirada_id: '',
+    data_devolucao_prevista: '',
+    periodo_devolucao_prevista_id: '',
     observacoes: '',
   })
 
@@ -99,6 +103,7 @@ function ModalEmprestimo({ onFechar, onSalvar }) {
     if (!codigo || buscandoProduto) return
     setBuscandoProduto(true)
     setErro('')
+
     try {
       const { data } = await api.get('/produtos', { params: { por_pagina: 'todos' } })
       const produtos = Array.isArray(data) ? data : (data.dados || [])
@@ -116,6 +121,25 @@ function ModalEmprestimo({ onFechar, onSalvar }) {
       tocarSom('erro')
     } finally { setBuscandoProduto(false) }
   }
+  function removerProduto(id) {
+    setProdutosSelecionados(prev =>
+      prev.filter(produto => produto.id !== id)
+    )
+
+    setTimeout(() => {
+      codigoRef.current?.focus()
+    }, 50)
+  }
+
+  function limparProdutos() {
+    setProdutosSelecionados([])
+    setErro('')
+
+    setTimeout(() => {
+      codigoRef.current?.focus()
+    }, 50)
+  }
+
   function removerProduto(id) {
     setProdutosSelecionados(prev =>
       prev.filter(produto => produto.id !== id)
@@ -153,6 +177,10 @@ function ModalEmprestimo({ onFechar, onSalvar }) {
     try {
       await api.post('/emprestimos', {
         pessoa_id: form.pessoa_id,
+        data_retirada: form.data_retirada,
+        periodo_retirada_id: form.periodo_retirada_id,
+        data_devolucao_prevista: form.data_devolucao_prevista,
+        periodo_devolucao_prevista_id: form.periodo_devolucao_prevista_id,
         observacoes: form.observacoes,
         origem: 'direto',
         itens: produtosSelecionados.map(produto => ({
