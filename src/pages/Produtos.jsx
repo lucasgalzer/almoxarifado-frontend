@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
 import api from '../services/api'
 import ModalProduto from '../components/ModalProduto'
+import ModalDetalhesProduto from '../components/ModalDetalhesProduto'
 import ModalImportacaoCSV from '../components/ModalImportacaoCSV'
 import ModalHistorico from '../components/ModalHistorico'
 import ModalConfirmacao from '../components/ModalConfirmacao'
-import ModalEtiqueta from '../components/ModalEtiqueta'
 import ModalEtiquetaLote from '../components/ModalEtiquetaLote'
 import { useToast } from '../components/Toast'
 import styles from './Produtos.module.css'
+import Select from 'react-select'
+import reactSelectStyles from '../utils/reactSelectStyles'
 
 const POR_PAGINA = 20
 
@@ -25,6 +27,7 @@ function Produtos() {
 
   const [modalAberto, setModalAberto] = useState(false)
   const [produtoSelecionado, setProdutoSelecionado] = useState(null)
+  const [produtoDetalhes, setProdutoDetalhes] = useState(null)
   const [modalCSVAberto, setModalCSVAberto] = useState(false)
   const [produtoHistorico, setProdutoHistorico] = useState(null)
   const [produtoExcluindo, setProdutoExcluindo] = useState(null)
@@ -135,6 +138,19 @@ function Produtos() {
 
   const produtosSelecionados = produtos.filter(p => selecionados.includes(p.id))
 
+  const opcoesTipo = [
+  { value: '', label: 'Todos os tipos' },
+  { value: 'consumivel', label: 'Consumível' },
+  { value: 'reutilizavel', label: 'Reutilizável' },
+]
+
+const opcoesStatus = [
+  { value: '', label: 'Todos os status' },
+  { value: 'disponivel', label: 'Disponível' },
+  { value: 'indisponivel', label: 'Indisponível' },
+  { value: 'em_manutencao', label: 'Manutenção' },
+]
+
   return (
     <div>
       <div className={styles.header}>
@@ -156,7 +172,7 @@ function Produtos() {
             </>
           ) : (
             <>
-              <button className={styles.btnSelecionar} onClick={() => setModoSelecao(true)}>Etiquetas em lote</button>
+              <button className={styles.btnSelecionar} onClick={() => setModoSelecao(true)}>Gerar Etiquetas</button>
               <button className={styles.btnImportar} onClick={() => setModalCSVAberto(true)}>Importar CSV</button>
               <button className={styles.btnNovo} onClick={abrirModalNovo}>+ Novo Produto</button>
             </>
@@ -172,17 +188,26 @@ function Produtos() {
           onChange={e => setBusca(e.target.value)}
           className={styles.inputBusca}
         />
-        <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} className={styles.select}>
-          <option value="">Todos os tipos</option>
-          <option value="consumivel">Consumível</option>
-          <option value="reutilizavel">Reutilizável</option>
-        </select>
-        <select value={filtroStatus} onChange={e => setFiltroStatus(e.target.value)} className={styles.select}>
-          <option value="">Todos os status</option>
-          <option value="disponivel">Disponível</option>
-          <option value="indisponivel">Indisponível</option>
-          <option value="em_manutencao">Manutenção</option>
-        </select>
+       <Select
+  className={styles.reactSelect}
+  classNamePrefix="react-select"
+  styles={reactSelectStyles}
+  isSearchable={false}
+  options={opcoesTipo}
+  value={opcoesTipo.find(op => op.value === filtroTipo)}
+  onChange={(opcao) => setFiltroTipo(opcao?.value || '')}
+/>
+
+<Select
+  className={styles.reactSelect}
+  classNamePrefix="react-select"
+  styles={reactSelectStyles}
+  isSearchable={false}
+  options={opcoesStatus}
+  value={opcoesStatus.find(op => op.value === filtroStatus)}
+  onChange={(opcao) => setFiltroStatus(opcao?.value || '')}
+
+/>
       </div>
 
       <div className={styles.tabela}>
@@ -218,8 +243,8 @@ function Produtos() {
                 <tr
                   key={produto.id}
                   className={`${produto.quantidade_atual <= produto.quantidade_minima && produto.quantidade_minima > 0 ? styles.rowAlerta : ''} ${selecionados.includes(produto.id) ? styles.rowSelecionado : ''}`}
-                  onClick={modoSelecao ? () => toggleSelecao(produto.id) : undefined}
-                  style={modoSelecao ? { cursor: 'pointer' } : {}}
+                  onClick={() => modoSelecao ? toggleSelecao(produto.id) : setProdutoDetalhes(produto)}
+                  className={modoSelecao ? styles.linhaClicavel : styles.linhaDetalhes}
                 >
                   {modoSelecao && (
                     <td>
@@ -250,7 +275,6 @@ function Produtos() {
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                       <button className={styles.btnEditar} onClick={e => { e.stopPropagation(); abrirModalEditar(produto) }}>Editar</button>
                       <button className={styles.btnHistorico} onClick={e => { e.stopPropagation(); setProdutoHistorico(produto) }}>Histórico</button>
-                      <button className={styles.btnEtiqueta} onClick={e => { e.stopPropagation(); setProdutoEtiqueta(produto) }}>Etiqueta</button>
                       <button className={styles.btnExcluir} onClick={e => { e.stopPropagation(); setProdutoExcluindo(produto) }}>Excluir</button>
                     </div>
                   </td>
@@ -284,6 +308,10 @@ function Produtos() {
           </div>
         )}
       </div>
+
+      {produtoDetalhes && !modoSelecao && (
+        <ModalDetalhesProduto produto={produtoDetalhes} onFechar={() => setProdutoDetalhes(null)} />
+      )}
 
       {modalAberto && (
         <ModalProduto produto={produtoSelecionado} onFechar={fecharModal} onSalvar={aoSalvar} />

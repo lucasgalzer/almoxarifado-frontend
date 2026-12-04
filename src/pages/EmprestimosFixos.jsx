@@ -3,6 +3,8 @@ import api from '../services/api'
 import { useToast } from '../components/Toast'
 import ModalConfirmacao from '../components/ModalConfirmacao'
 import styles from './EmprestimosFixos.module.css'
+import Select from 'react-select'
+import reactSelectStyles from '../utils/reactSelectStyles'
 
 function EmprestimosFixos() {
   const { addToast } = useToast()
@@ -22,6 +24,13 @@ function EmprestimosFixos() {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const pessoaInputRef = useRef(null)
+
+  const opcoesStatus = [
+  { value: 'ativo', label: 'Ativos' },
+  { value: 'encerrado', label: 'Encerrados' },
+  { value: '', label: 'Todos' },
+]
+
 
   useEffect(() => {
     api.get('/pessoas', { params: { ativo: true } })
@@ -94,33 +103,54 @@ function EmprestimosFixos() {
     }
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setErro('')
-    if (!form.pessoa_id) return setErro('Selecione uma pessoa')
-    if (!produtoEncontrado) return setErro('Busque um produto válido')
-    if (!form.sala.trim()) return setErro('Informe a sala onde o item ficará')
+async function handleSubmit(e) {
+  e.preventDefault()
+  setErro('')
 
-    setSalvando(true)
-    try {
-      await api.post('/emprestimos-fixos', {
-        pessoa_id: form.pessoa_id,
-        produto_id: produtoEncontrado.id,
-        sala: form.sala,
-        observacoes: form.observacoes,
-      })
-      addToast('Empréstimo fixo registrado!', 'sucesso')
-      setModalAberto(false)
-      setForm({ pessoa_id: '', pessoaBusca: '', produto_codigo: '', sala: '', observacoes: '' })
-      setProdutoEncontrado(null)
-      setPessoaSelecionada(null)
-      carregarEmprestimos()
-    } catch (error) {
-      setErro(error.response?.data?.erro || 'Erro ao registrar')
-    } finally {
-      setSalvando(false)
-    }
+  if (!form.pessoa_id) return setErro('Selecione uma pessoa')
+  if (!produtoEncontrado) return setErro('Busque um produto válido')
+  if (!form.sala.trim()) return setErro('Informe a sala onde o item ficará')
+
+  setSalvando(true)
+
+  try {
+    await api.post('/emprestimos-fixos', {
+      pessoa_id: form.pessoa_id,
+      produto_id: produtoEncontrado.id,
+      sala: form.sala,
+      observacoes: form.observacoes,
+    })
+
+    addToast('Empréstimo fixo registrado!', 'sucesso')
+
+    setModalAberto(false)
+
+    setForm({
+      pessoa_id: '',
+      pessoaBusca: '',
+      produto_codigo: '',
+      sala: '',
+      observacoes: ''
+    })
+
+    setProdutoEncontrado(null)
+    setPessoaSelecionada(null)
+
+    carregarEmprestimos()
+
+  } catch (error) {
+
+    console.error('ERRO AO REGISTRAR FIXO:', error)
+    console.error('RESPOSTA DO SERVIDOR:', error.response?.data)
+
+    setErro(
+      error.response?.data?.erro || 'Erro ao registrar'
+    )
+
+  } finally {
+    setSalvando(false)
   }
+}
 
   async function encerrarEmprestimo() {
     try {
@@ -176,11 +206,15 @@ function EmprestimosFixos() {
           onChange={e => setFiltroBusca(e.target.value)}
           className={styles.inputBusca}
         />
-        <select value={filtroStatus} onChange={e => setFiltroStatus(e.target.value)} className={styles.select}>
-          <option value="ativo">Ativos</option>
-          <option value="encerrado">Encerrados</option>
-          <option value="">Todos</option>
-        </select>
+        <Select
+  className={styles.reactSelect}
+  classNamePrefix="react-select"
+  styles={reactSelectStyles}
+  isSearchable={false}
+  options={opcoesStatus}
+  value={opcoesStatus.find(op => op.value === filtroStatus)}
+  onChange={(opcao) => setFiltroStatus(opcao?.value || '')}
+/>
       </div>
 
       {carregando ? (

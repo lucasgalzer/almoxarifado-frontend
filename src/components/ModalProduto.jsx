@@ -2,11 +2,9 @@ import { useState, useEffect } from 'react'
 import api from '../services/api'
 import { useToast } from './Toast'
 import styles from './ModalProduto.module.css'
+import Select from 'react-select'
+import reactSelectStyles from '../utils/reactSelectStyles'
 
-const TIPOS = [
-  { value: 'consumivel', label: 'Consumível' },
-  { value: 'reutilizavel', label: 'Reutilizável' },
-]
 
 function ModalProduto({ produto, onFechar, onSalvar }) {
   const { addToast } = useToast()
@@ -30,6 +28,20 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
     observacoes: '',
   })
 
+  const opcoesCategorias = [
+    { value: '', label: 'Selecione uma categoria' },
+    ...categorias.map(c => ({
+      value: c.id,
+      label: c.nome,
+    })),
+  ]
+
+  const opcoesTipo = [
+    { value: 'consumivel', label: 'Consumível' },
+    { value: 'reutilizavel', label: 'Objeto' },
+  ]
+
+
   const [camposExtras, setCamposExtras] = useState({})
 
   useEffect(() => {
@@ -50,12 +62,16 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
         observacoes: produto.observacoes || '',
       })
 
+      setTipoControle(produto.tipo_controle || 'quantidade')
+
       if (produto.campos_extras) {
         const extras = typeof produto.campos_extras === 'string'
           ? JSON.parse(produto.campos_extras)
           : produto.campos_extras
         setCamposExtras(extras || {})
       }
+
+
 
       if (produto.categoria_id) {
         carregarCamposCategoria(produto.categoria_id)
@@ -125,7 +141,7 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
         quantidade_atual: tipoControle === 'individual' ? 1 : form.quantidade_atual,
         quantidade_minima: tipoControle === 'individual' ? 0 : form.quantidade_minima,
       }
-
+      console.log(form.tipo)
       if (produto) {
         await api.put(`/produtos/${produto.id}`, payload)
       } else {
@@ -200,7 +216,7 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
   }
 
   return (
-    <div className={styles.overlay} onClick={onFechar}>
+    <div className={styles.overlay} data-modal-open="true" onClick={onFechar}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.header}>
           <h2>{produto ? 'Editar Produto' : 'Novo Produto'}</h2>
@@ -217,11 +233,26 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
             </div>
             <div className={styles.campo}>
               <label>Tipo *</label>
-              <select name="tipo" value={form.tipo} onChange={handleChange}>
-                {TIPOS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              <Select
+                className={styles.reactSelect}
+                classNamePrefix="react-select"
+                placeholder="Selecione uma categoria"
+                styles={reactSelectStyles}
+                options={opcoesTipo}
+                value={opcoesTipo.find(op => op.value === form.tipo) || null}
+                onChange={(opcao) =>
+                  handleChange({
+                    target: {
+                      name: 'tipo',
+                      value: opcao?.value || '',
+                    },
+                  })
+                }
+              />
             </div>
           </div>
+
+          
 
           <div className={styles.campo}>
             <label>Nome *</label>
@@ -235,10 +266,22 @@ function ModalProduto({ produto, onFechar, onSalvar }) {
 
           <div className={styles.campo}>
             <label>Categoria *</label>
-            <select name="categoria_id" value={form.categoria_id} onChange={handleChange}>
-              <option value="">Selecione uma categoria</option>
-              {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
+            <Select
+              className={styles.reactSelect}
+              classNamePrefix="react-select"
+              styles={reactSelectStyles}
+              placeholder="Selecione uma categoria"
+              options={opcoesCategorias}
+              value={opcoesCategorias.find(op => op.value === form.categoria_id) || null}
+              onChange={(opcao) =>
+                handleChange({
+                  target: {
+                    name: 'categoria_id',
+                    value: opcao?.value || '',
+                  },
+                })
+              }
+            />
           </div>
 
           {form.categoria_id && (

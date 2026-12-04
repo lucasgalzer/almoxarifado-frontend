@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Package, Users, Archive,
-  ArrowLeftRight, ClipboardList, Wrench,BookMarked, 
+  ArrowLeftRight, ClipboardList, Wrench, BookMarked,
   BarChart2, Settings, LogOut, Menu, X, Box, UserCog
 } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
@@ -10,17 +10,23 @@ import api from '../services/api'
 import styles from './Layout.module.css'
 
 const menuItems = [
-  { path: '/dashboard',     label: 'Dashboard',     icon: LayoutDashboard, perfis: ['admin', 'operador'] },
-  { path: '/produtos',      label: 'Produtos',       icon: Package,         perfis: ['admin', 'operador'] },
-  { path: '/pessoas',       label: 'Pessoas',        icon: Users,           perfis: ['admin', 'operador'] },
-  { path: '/estoque',       label: 'Estoque',        icon: Archive,         perfis: ['admin', 'operador'] },
-  { path: '/emprestimos',   label: 'Empréstimos',    icon: ArrowLeftRight,  perfis: ['admin', 'operador'] },
+  // Operação
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, perfis: ['admin', 'operador'] },
+  { path: '/emprestimos', label: 'Empréstimos', icon: ArrowLeftRight, perfis: ['admin', 'operador'] },
   { path: '/emprestimos-fixos', label: 'Empréstimos Fixos', icon: BookMarked, perfis: ['admin', 'operador'] },
-  { path: '/solicitacoes',  label: 'Solicitações',   icon: ClipboardList,   perfis: ['admin', 'operador'] },
-  { path: '/manutencao',    label: 'Manutenção',     icon: Wrench,          perfis: ['admin', 'operador'] },
-  { path: '/relatorios',    label: 'Relatórios',     icon: BarChart2,       perfis: ['admin', 'operador'] },
-  { path: '/configuracoes', label: 'Configurações',  icon: Settings,        perfis: ['admin'] },
-  { path: '/usuarios',      label: 'Usuários',       icon: UserCog,         perfis: ['admin'] },
+  { path: '/solicitacoes', label: 'Solicitações', icon: ClipboardList, perfis: ['admin', 'operador'] },
+  // Gestão de materiais
+  { path: '/estoque', label: 'Estoque', icon: Archive, perfis: ['admin', 'operador'] },
+  { path: '/produtos', label: 'Produtos', icon: Package, perfis: ['admin', 'operador'] },
+  { path: '/pessoas', label: 'Pessoas', icon: Users, perfis: ['admin', 'operador'] },
+  { path: '/manutencao', label: 'Manutenção', icon: Wrench, perfis: ['admin', 'operador'] },
+
+  // Consultas
+  { path: '/relatorios', label: 'Relatórios', icon: BarChart2, perfis: ['admin', 'operador'] },
+
+  // Administração
+  { path: '/usuarios', label: 'Usuários', icon: UserCog, perfis: ['admin'] },
+  { path: '/configuracoes', label: 'Configurações', icon: Settings, perfis: ['admin'] },
 ]
 
 function ajustarCor(hex, percent) {
@@ -33,10 +39,12 @@ function ajustarCor(hex, percent) {
 
 function Layout() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { usuario, logout } = useAuth()
   const [menuAberto, setMenuAberto] = useState(false)
   const [nomeExibicao, setNomeExibicao] = useState('Escolar')
   const [logoBase64, setLogoBase64] = useState('')
+  const [menusInstituicao, setMenusInstituicao] = useState([])
   const acessandoComo = !!localStorage.getItem('token_super_admin')
 
   useEffect(() => {
@@ -46,30 +54,89 @@ function Layout() {
         document.documentElement.style.setProperty('--color-primary-dark', ajustarCor(data.cor_primaria, -20))
         document.documentElement.style.setProperty('--color-primary-light', ajustarCor(data.cor_primaria, 20))
       }
+      if (data.cor_menu) {
+        document.documentElement.style.setProperty('--color-menu', data.cor_menu)
+      }
+
+      if (data.cor_hover) {
+        document.documentElement.style.setProperty('--color-hover', data.cor_hover)
+      }
+
       if (data.cor_secundaria) {
         document.documentElement.style.setProperty('--color-secondary', data.cor_secundaria)
       }
-      if (data.nome_exibicao) setNomeExibicao(data.nome_exibicao)
-      if (data.logo_base64) setLogoBase64(data.logo_base64)
+
+      if (data.nome_exibicao) {
+        setNomeExibicao(data.nome_exibicao)
+        document.title = data.nome_exibicao
+      } else {
+        document.title = 'Almoxarifado'
+      }
+
+      if (data.logo_base64) {
+        setLogoBase64(data.logo_base64)
+      }
+
+      if (Array.isArray(data.menus)) {
+  setMenusInstituicao(data.menus)
+}
     }).catch(console.error)
   }, [])
+
+  useEffect(() => {
+  let timer
+
+  function reiniciarTimer() {
+    clearTimeout(timer)
+
+    timer = setTimeout(() => {
+
+      // Se já estiver no dashboard não faz nada
+      if (location.pathname === '/dashboard') return
+
+      // Verifica se existe algum modal aberto
+      const modalAberto = document.querySelector('[data-modal-open="true"]')
+
+      if (!modalAberto) {
+        navigate('/dashboard')
+      }
+
+    }, 20000)
+  }
+
+  reiniciarTimer()
+
+  window.addEventListener('mousemove', reiniciarTimer)
+  window.addEventListener('mousedown', reiniciarTimer)
+  window.addEventListener('keydown', reiniciarTimer)
+  window.addEventListener('touchstart', reiniciarTimer)
+
+  return () => {
+    clearTimeout(timer)
+
+    window.removeEventListener('mousemove', reiniciarTimer)
+    window.removeEventListener('mousedown', reiniciarTimer)
+    window.removeEventListener('keydown', reiniciarTimer)
+    window.removeEventListener('touchstart', reiniciarTimer)
+  }
+}, [navigate, location.pathname])
 
   function handleLogout() {
     logout()
     navigate('/login')
   }
 
-function voltarSuperAdmin() {
-  localStorage.setItem('token', localStorage.getItem('token_super_admin'))
-  localStorage.removeItem('token_super_admin')
-  localStorage.removeItem('usuario')
-  localStorage.removeItem('usuario_super_admin')
-  window.location.href = '/super-admin'
-}
+  function voltarSuperAdmin() {
+    localStorage.setItem('token', localStorage.getItem('token_super_admin'))
+    localStorage.removeItem('token_super_admin')
+    localStorage.removeItem('usuario')
+    localStorage.removeItem('usuario_super_admin')
+    window.location.href = '/super-admin'
+  }
   const itensFiltrados = menuItems.filter(item =>
-    item.perfis.includes(usuario?.perfil)
-  )
-
+  item.perfis.includes(usuario?.perfil) &&
+  menusInstituicao.includes(item.path.replace('/', ''))
+)
   return (
     <div className={styles.container}>
       {acessandoComo && (
@@ -123,17 +190,13 @@ function voltarSuperAdmin() {
             <img
               src={logoBase64}
               alt="Logo"
-              style={{ height: '60px', objectFit: 'contain', maxWidth: '60px' }}
+              className={styles.logoImagem}
             />
           ) : (
             <div className={styles.logoIcon}>
-              <Box size={20} color="currentColor" />
+              <Box size={30} color="currentColor" />
             </div>
           )}
-          <div>
-            <span className={styles.logoTitle}>Almoxarifado</span>
-            <span className={styles.logoSub}>{nomeExibicao}</span>
-          </div>
         </div>
 
         <nav className={styles.nav}>
@@ -157,12 +220,9 @@ function voltarSuperAdmin() {
 
         <div className={styles.footer}>
           <div className={styles.usuarioInfo}>
-            <div className={styles.avatar}>
-              {usuario?.nome?.charAt(0).toUpperCase()}
-            </div>
+            
             <div>
               <span className={styles.usuarioNome}>{usuario?.nome}</span>
-              <span className={styles.usuarioPerfil}>{usuario?.perfil}</span>
             </div>
           </div>
           <button className={styles.logout} onClick={handleLogout}>

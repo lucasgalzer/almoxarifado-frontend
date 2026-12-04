@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import api from '../services/api'
 import styles from './ModalDevolucao.module.css'
+import { tocarSom } from '../utils/sons'
+
 
 const STATUS_OPCOES = [
   { value: 'devolvido', label: '✅ Devolvido em bom estado' },
@@ -31,7 +33,7 @@ function ModalDevolucao({ emprestimo, onFechar, onSalvar }) {
   }
 
   return (
-    <div className={styles.overlay} onClick={onFechar}>
+    <div className={styles.overlay} data-modal-open="true" onClick={onFechar}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
 
         <div className={styles.icone}>↩</div>

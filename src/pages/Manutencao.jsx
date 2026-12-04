@@ -3,6 +3,8 @@ import api from '../services/api'
 import ModalManutencao from '../components/ModalManutencao'
 import ModalAtualizarManutencao from '../components/ModalAtualizarManutencao'
 import styles from './Manutencao.module.css'
+import Select from 'react-select'
+import reactSelectStyles from '../utils/reactSelectStyles'
 
 function Manutencao() {
   const [manutencoes, setManutencoes] = useState([])
@@ -10,6 +12,14 @@ function Manutencao() {
   const [carregando, setCarregando] = useState(true)
   const [modalAberto, setModalAberto] = useState(false)
   const [manutencaoSelecionada, setManutencaoSelecionada] = useState(null)
+
+  const opcoesStatus = [
+    { value: '', label: 'Todos os status' },
+    { value: 'aguardando', label: 'Aguardando' },
+    { value: 'em_conserto', label: 'Em conserto' },
+    { value: 'consertado', label: 'Consertados' },
+    { value: 'descartado', label: 'Descartados' },
+  ]
 
   useEffect(() => {
     carregarManutencoes()
@@ -70,18 +80,20 @@ function Manutencao() {
 
       {emAberto > 0 && (
         <div className={styles.alerta}>
-          🔧 {emAberto} item(ns) em manutenção — bloqueados para empréstimo
+          {emAberto} item(ns) em manutenção — bloqueados para empréstimo
         </div>
       )}
 
       <div className={styles.filtros}>
-        <select value={filtroStatus} onChange={e => setFiltroStatus(e.target.value)} className={styles.select}>
-          <option value="">Todos os status</option>
-          <option value="aguardando">Aguardando</option>
-          <option value="em_conserto">Em conserto</option>
-          <option value="consertado">Consertados</option>
-          <option value="descartado">Descartados</option>
-        </select>
+        <Select
+          className={styles.reactSelect}
+          classNamePrefix="react-select"
+          styles={reactSelectStyles}
+          isSearchable={false}
+          options={opcoesStatus}
+          value={opcoesStatus.find(op => op.value === filtroStatus)}
+          onChange={(opcao) => setFiltroStatus(opcao?.value || '')}
+        />
       </div>
 
       <div className={styles.tabela}>
